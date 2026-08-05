@@ -31,6 +31,16 @@
         </div>
 
         <div class="hud__tr">
+          <!-- Hidden unless the Fullscreen API is actually available. On a phone the
+               browser chrome eats roughly a quarter of the screen, which matters more
+               here than on desktop. -->
+          <button id="fs" class="iconbtn" type="button" hidden
+                  aria-label="Enter full screen" title="Full screen">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path class="iconbtn__in" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+              <path class="iconbtn__out" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+            </svg>
+          </button>
           <div id="chips" class="chips"></div>
         </div>
 

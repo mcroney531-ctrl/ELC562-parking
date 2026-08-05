@@ -155,6 +155,41 @@ Relatedly: 45° is the folk number. With this geometry the workable band centres
 40°, and the guide plus the tolerances absorb the difference. The coaching still says
 "about forty-five degrees", because that is what a learner will be told in a real car.
 
+## Phones and small screens
+
+The scene is a street: long, thin, and horizontal. A portrait phone is long, thin, and
+vertical, so rather than cropping most of the street away, **the plan view rotates 90
+degrees in portrait** — the street runs down the screen, the direction of travel is up,
+and the curb sits on the right, which is the same relationship the driver has. It is a
+pure rotation of the landscape layout, not a mirror.
+
+The 3D views correct differently. `three.js` fov is *vertical*, so a narrow viewport
+silently crops the sides; `CameraRig._fit` widens the lens to preserve the horizontal
+extent each view was composed for, and once that would start to look like a fisheye it
+takes the remainder by moving the camera back instead — bounded, because an unbounded
+push walks the curb-side camera out through the buildings.
+
+The HUD reflows rather than merely shrinking: status chips run along the top, the action
+bar wraps, and the PRNDL lies down into a horizontal strip at the bottom next to the
+steering readout. Transient panels (rear-view inset, Simulview badge, toasts) are
+anchored above the action bar via a `--actions-h` custom property, because the bar's
+height changes with the step.
+
+There is also a **full-screen button**, shown only where the Fullscreen API actually
+exists. Entering full screen asks for a landscape lock as well — Android honours it, iOS
+has no such API and throws, which is fine: portrait is a first-class layout here, not a
+fallback. Landscape is still roomier, so a one-time toast says so without blocking
+anything.
+
+Touch specifics worth knowing if you edit `ui.js`:
+
+- Hold buttons are reused by id across step transitions rather than rebuilt, so a held
+  REVERSE survives the change. Rebuilding destroyed the node mid-press and the
+  `pointerup` never landed, leaving the car reversing on its own.
+- Non-hold buttons activate on `pointerdown` for touch, not `click`. Chromium only
+  synthesises `click` for the *primary* touch point, so holding REVERSE with one thumb
+  and tapping TURN with the other did nothing at all.
+
 ## Files
 
 ```
@@ -185,3 +220,4 @@ build reads from it.
 - One street, one car size, one spot. Varying vehicle length would exercise the same
   skill against different geometry and is the cheapest meaningful addition.
 - No audio, no accessibility pass beyond keyboard control and pointer-driven buttons.
+- iOS cannot be asked to rotate; the portrait layout carries it there instead.

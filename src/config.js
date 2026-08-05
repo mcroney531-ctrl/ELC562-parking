@@ -56,7 +56,10 @@ export const SPEED = {
 export const STREET = {
   curbY: 0, // y of the curb face
   curbHeight: 0.14,
-  sidewalkDepth: 9.0, // deep enough to be a real backdrop for the curb-side camera
+  // Deep enough that the curb-side camera still has open ground behind it after the
+  // narrow-viewport correction pushes it back. Mostly out of frame; it exists so the
+  // camera never ends up standing inside a building.
+  sidewalkDepth: 16.0,
   roadWidth: 15.0, // the drivable width the sim reasons about
   asphaltWidth: 26.0, // how far the asphalt is actually PAINTED, so the wide
   //                     informative camera never overhangs the edge of the world
@@ -179,10 +182,22 @@ export const SIMULVIEW = {
 // very high, very narrow-FOV pose rather than a true orthographic camera, purely so
 // every transition in the sim can be a single continuous move.
 export const CAMERAS = {
+  // Every view below was composed at this aspect. Narrower viewports are corrected
+  // for rather than cropped — see CameraRig._fit.
+  refAspect: 1.6,
+  // Past this the perspective reads as a fisheye, so further correction is taken by
+  // moving the camera back instead of opening the lens.
+  maxFov: 62,
+  // ...but only so far. An unbounded push walks the camera out through the scenery,
+  // and a slightly cropped frame beats a view of the back of a building.
+  maxDist: 1.6,
   topDown: {
     height: 55,
-    fov: 20, // 2 * 55 * tan(10 deg) ~= 19.4 m of visible height
-    center: { x: 3.4, y: 2.2 },
+    center: { x: 4.2, y: 2.6 },
+    // What the plan view must always contain, in metres. fov is derived from these
+    // and the viewport aspect, so the diagram frames itself on any screen shape.
+    spanAlong: 27, // down the street: rear parked car through front parked car
+    spanAcross: 13.5, // sidewalk, curb, both lanes
   },
   primary: {
     // ANCHORED TO THE SPOT, not to the car. An informative view has to hold the whole

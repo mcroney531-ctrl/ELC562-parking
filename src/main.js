@@ -105,6 +105,7 @@ function startRun() {
   hud.hideCard();
   hud.setSimulview(false);
   running = true;
+  maybeRotateHint();
 }
 
 /**
@@ -174,6 +175,79 @@ hud.onHold((id, down) => {
   else if (id === 'p1-out') input.setVirtual('left', down);
   else if (id === 'p1-in') input.setVirtual('right', down);
 });
+
+// ---------------------------------------------------------------------------
+// Full screen
+//
+// Worth a button rather than leaving it to the browser: on a phone the URL bar and
+// nav bar take roughly a quarter of the screen, and this is a spatial-judgement task
+// where the screen IS the instrument. Entering full screen also asks for landscape,
+// which suits a street scene far better than portrait does — but only where the
+// platform allows it, and never as a requirement.
+// ---------------------------------------------------------------------------
+
+const fsBtn = document.getElementById('fs');
+const appEl = document.getElementById('app');
+const fsSupported = !!(
+  document.fullscreenEnabled ||
+  document.webkitFullscreenEnabled ||
+  appEl.webkitRequestFullscreen
+);
+
+function fsElement() {
+  return document.fullscreenElement || document.webkitFullscreenElement || null;
+}
+
+async function toggleFullscreen() {
+  try {
+    if (fsElement()) {
+      await (document.exitFullscreen?.() ?? document.webkitExitFullscreen?.());
+      // Releasing the orientation lock is the polite counterpart to taking it.
+      screen.orientation?.unlock?.();
+      return;
+    }
+    await (appEl.requestFullscreen?.() ?? appEl.webkitRequestFullscreen?.());
+    // Best-effort only. Android honours this; iOS has no such API and simply throws,
+    // which is fine — the portrait layout is a first-class layout, not a fallback.
+    try {
+      await screen.orientation?.lock?.('landscape');
+    } catch {
+      /* orientation lock unavailable or refused — nothing to do */
+    }
+  } catch {
+    /* user gesture rejected or API unavailable */
+  }
+}
+
+function syncFsButton() {
+  const on = !!fsElement();
+  fsBtn.setAttribute('aria-pressed', String(on));
+  fsBtn.setAttribute('aria-label', on ? 'Exit full screen' : 'Enter full screen');
+  fsBtn.title = on ? 'Exit full screen' : 'Full screen';
+}
+
+if (fsSupported) {
+  fsBtn.hidden = false;
+  fsBtn.addEventListener('click', toggleFullscreen);
+  document.addEventListener('fullscreenchange', syncFsButton);
+  document.addEventListener('webkitfullscreenchange', syncFsButton);
+  syncFsButton();
+}
+
+/** A nudge, not a gate — portrait is fully playable, landscape is just roomier. */
+let rotateHintShown = false;
+function maybeRotateHint() {
+  if (rotateHintShown) return;
+  if (window.innerWidth >= window.innerHeight || window.innerWidth > 820) return;
+  rotateHintShown = true;
+  hud.toast(
+    fsSupported
+      ? 'Turn your phone sideways, or tap ⤢ for full screen.'
+      : 'Turn your phone sideways for a wider view.',
+    '',
+    4200,
+  );
+}
 
 // ---------------------------------------------------------------------------
 // Cards
@@ -304,8 +378,13 @@ function resize() {
   const h = window.innerHeight;
   renderer.setSize(w, h, false);
   rig.setAspect(w / h);
+  hud.measureActions();
+  // Rotating the device changes the framing rules outright (the plan view turns 90
+  // degrees), so re-derive the pose now instead of easing into it from the old one.
+  if (!rig.isMoving) rig.snapTo(vehicle);
 }
 window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 120));
 resize();
 
 function renderMirror() {
@@ -392,6 +471,12 @@ window.__sim = {
   },
   get cameraMoving() {
     return rig.isMoving;
+  },
+  get cameraFov() {
+    return rig.camera.fov;
+  },
+  get cameraUp() {
+    return rig.camera.up.toArray().map((n) => Math.round(n));
   },
   metrics: () => phase2.metrics(),
 };

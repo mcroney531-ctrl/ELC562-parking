@@ -261,6 +261,22 @@ export class Hud {
       if (this.actionsEl.children[i] !== btn) this.actionsEl.appendChild(btn);
       i += 1;
     }
+
+    // Publish the action bar's height so the transient panels (rear-view inset,
+    // Simulview badge, toasts) can sit above it. In portrait the bar wraps to two or
+    // three rows depending on the step, so a fixed offset would bury them.
+    this.measureActions();
+  }
+
+  /**
+   * Republish the action bar's height. Called on rebuild and on resize, because
+   * rotating the device rewraps the bar without changing its contents.
+   */
+  measureActions() {
+    document.documentElement.style.setProperty(
+      '--actions-h',
+      `${this.actionsEl.offsetHeight}px`,
+    );
   }
 
   setSimulview(on, note = '') {
@@ -302,11 +318,23 @@ export class Hud {
         this._labelEls.set(it.id, el);
       }
       el.className = `wlabel wlabel--${it.kind}`;
-      el.textContent = it.text;
+      if (el.textContent !== it.text) {
+        el.textContent = it.text;
+        el.dataset.w = ''; // force a re-measure on the next frame
+      }
+      // Measure once per text change rather than every frame — reading offsetWidth
+      // forces a layout, and this runs inside the render loop.
+      if (!el.dataset.w) el.dataset.w = String(el.offsetWidth);
+      const half = Number(el.dataset.w) / 2 + 6;
+
       const p = project(it.x, it.y);
+      const box = this.labels.getBoundingClientRect();
+      // Keep labels on screen. A diagram label that has slid off the edge is worse
+      // than one sitting a few pixels from its anchor — on a portrait phone the
+      // street is wider than the viewport, so this is the common case, not the edge.
       el.style.opacity = p.visible ? '1' : '0';
-      el.style.left = `${p.x}px`;
-      el.style.top = `${p.y}px`;
+      el.style.left = `${Math.min(Math.max(p.x, half), box.width - half)}px`;
+      el.style.top = `${Math.min(Math.max(p.y, 14), box.height - 14)}px`;
     }
     for (const [id, el] of this._labelEls) {
       if (!seen.has(id)) {

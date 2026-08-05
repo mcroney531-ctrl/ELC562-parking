@@ -43,6 +43,7 @@ export class CameraRig {
   }
 
   setAspect(aspect) {
+    this.aspect = aspect;
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
   }
@@ -71,23 +72,65 @@ export class CameraRig {
     this.anchor = { x, y };
   }
 
+  /**
+   * Vertical fov that preserves the HORIZONTAL extent a view was composed for.
+   *
+   * three.js fov is vertical, so a narrow viewport silently crops the sides — which
+   * on a portrait phone turns a street scene into a useless vertical slice. Widening
+   * fov fixes it up to the point where the perspective starts to look like a fisheye;
+   * past that cap the remainder is taken by pushing the camera back instead.
+   */
+  _fit(baseFov, maxFov) {
+    const aspect = this.aspect || 1.6;
+    const ref = CAMERAS.refAspect;
+    if (aspect >= ref) return { fov: baseFov, dist: 1 };
+    const wantTan = Math.tan((baseFov * Math.PI) / 360) * ref; // half-width per unit depth
+    const needTan = wantTan / aspect;
+    const maxTan = Math.tan((maxFov * Math.PI) / 360);
+    if (needTan <= maxTan) return { fov: (2 * Math.atan(needTan) * 180) / Math.PI, dist: 1 };
+    return { fov: maxFov, dist: Math.min(needTan / maxTan, CAMERAS.maxDist) };
+  }
+
+  /** Move the camera away from its target along the same axis, keeping the framing. */
+  static _pushBack(out, scale) {
+    if (scale === 1) return;
+    out.pos.sub(out.target).multiplyScalar(scale).add(out.target);
+  }
+
   /** The pose this view wants right now, given where the car is. */
   _desired(car, out) {
+    const aspect = this.aspect || 1.6;
+
     if (this.view === 'topDown') {
-      const c = CAMERAS.topDown.center;
-      out.pos.set(c.x, CAMERAS.topDown.height, -c.y);
+      const cfg = CAMERAS.topDown;
+      const c = cfg.center;
+      // Portrait turns the plan through 90 degrees so the street runs DOWN the screen
+      // instead of across it. The scene is long and thin; the viewport should be
+      // pointed the same way rather than cropping most of the street away.
+      // up = +x  ->  travel direction is up-screen and the curb sits on the right,
+      // which is the same relationship the driver has, and it is a pure rotation of
+      // the landscape layout (no mirroring).
+      const portrait = aspect < 1;
+      out.up.set(portrait ? 1 : 0, 0, portrait ? 0 : -1);
+      // Screen-vertical / screen-horizontal spans swap with the rotation.
+      const spanV = portrait ? cfg.spanAlong : cfg.spanAcross;
+      const spanH = portrait ? cfg.spanAcross : cfg.spanAlong;
+      const tan = Math.max(spanV, spanH / aspect) / (2 * cfg.height);
+      out.pos.set(c.x, cfg.height, -c.y);
       out.target.set(c.x, 0, -c.y);
-      out.up.set(0, 0, -1);
-      out.fov = CAMERAS.topDown.fov;
+      out.fov = (2 * Math.atan(tan) * 180) / Math.PI;
       return out;
     }
 
     if (this.view === 'simulview') {
-      const o = CAMERAS.simulview.offset;
+      const cfg = CAMERAS.simulview;
+      const o = cfg.offset;
       out.pos.set(car.x + o.alongX, o.up, -(car.y - o.towardCurb));
       out.target.set(car.x, 0.7, -car.y);
       out.up.set(0, 1, 0);
-      out.fov = CAMERAS.simulview.fov;
+      const f = this._fit(cfg.fov, CAMERAS.maxFov);
+      out.fov = f.fov;
+      CameraRig._pushBack(out, f.dist);
       return out;
     }
 
@@ -101,7 +144,9 @@ export class CameraRig {
       -(a.y + (car.y - a.y) * w + cfg.lookOffsetY),
     );
     out.up.set(0, 1, 0);
-    out.fov = cfg.fov;
+    const f = this._fit(cfg.fov, CAMERAS.maxFov);
+    out.fov = f.fov;
+    CameraRig._pushBack(out, f.dist);
     return out;
   }
 
