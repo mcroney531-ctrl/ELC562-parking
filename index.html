@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Parallel Parking Sim — v1</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%85%BF%EF%B8%8F%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="styles/main.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene"></canvas>
+
+      <!-- World-anchored labels (Phase 1 diagram only) -->
+      <div id="labels" aria-hidden="true"></div>
+
+      <!-- Rear-view inset. Rendered into by a second camera; only shown when the
+           learner actually checks it. -->
+      <section id="mirror" class="mirror" hidden>
+        <span class="mirror__tag">REAR VIEW</span>
+      </section>
+
+      <div class="hud">
+        <div class="hud__tl">
+          <div class="beat">
+            <span id="phase-badge" class="beat__badge">PHASE 1</span>
+            <span id="step-badge" class="beat__step" hidden></span>
+          </div>
+          <h1 id="step-title" class="beat__title">Position alongside</h1>
+          <p id="coach" class="beat__coach">Pull up beside the parked car.</p>
+        </div>
+
+        <div class="hud__tr">
+          <div id="chips" class="chips"></div>
+        </div>
+
+        <div id="simulview-badge" class="simulview-badge" hidden>
+          <span class="simulview-badge__dot"></span>
+          <span class="simulview-badge__text">SIMULVIEW</span>
+          <span id="simulview-note" class="simulview-badge__note"></span>
+        </div>
+
+        <div class="hud__bl">
+          <div id="hint" class="hint"></div>
+        </div>
+
+        <div class="hud__bc">
+          <div id="actions" class="actions"></div>
+        </div>
+
+        <div class="hud__br">
+          <!-- Steering state, always visible, always honest: this build only ever
+               produces full lock left, straight, or full lock right. -->
+          <div class="steer" id="steer">
+            <svg viewBox="0 0 84 92" class="steer__svg" aria-hidden="true">
+              <rect x="18" y="10" width="48" height="72" rx="9" class="steer__body" />
+              <g id="steer-wheels">
+                <rect x="8" y="18" width="12" height="22" rx="3" class="steer__wheel"
+                      transform-origin="14 29" />
+                <rect x="64" y="18" width="12" height="22" rx="3" class="steer__wheel"
+                      transform-origin="70 29" />
+              </g>
+              <rect x="8" y="56" width="12" height="22" rx="3" class="steer__wheel steer__wheel--rear" />
+              <rect x="64" y="56" width="12" height="22" rx="3" class="steer__wheel steer__wheel--rear" />
+              <path id="steer-swing" class="steer__swing" d="" />
+            </svg>
+            <span id="steer-label" class="steer__label">STRAIGHT</span>
+          </div>
+
+          <!-- The floating PRNDL. Persistent across every phase and every camera:
+               one fixed anchor while everything else changes. -->
+          <div class="prndl" id="prndl" role="group" aria-label="Gear selector">
+            <button class="prndl__gear" data-gear="P" type="button">P</button>
+            <button class="prndl__gear" data-gear="R" type="button">R</button>
+            <button class="prndl__gear" data-gear="N" type="button">N</button>
+            <button class="prndl__gear" data-gear="D" type="button">D</button>
+            <button class="prndl__gear" data-gear="L" type="button">L</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Start card / debrief card -->
+      <div id="overlay" class="overlay">
+        <div class="card" id="card"></div>
+      </div>
+
+      <div id="toast" class="toast" hidden></div>
+    </div>
+
+    <script type="importmap">
+      { "imports": { "three": "./vendor/three.module.js" } }
+    </script>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
