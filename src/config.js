@@ -191,6 +191,19 @@ export const CAMERAS = {
   // ...but only so far. An unbounded push walks the camera out through the scenery,
   // and a slightly cropped frame beats a view of the back of a building.
   maxDist: 1.6,
+  // The cover view. Always rotated so the street runs down the screen with the bay to
+  // the right of the panel, in both orientations — the composition is the point here,
+  // not matching the viewport shape.
+  landing: {
+    height: 55,
+    // Two framings, because the panel covers a different part of the screen in each
+    // layout and the leftover shape is completely different.
+    //   wide   — panel beside the scene; the street is pushed into the clear right side
+    //   narrow — panel is a sheet from the bottom, leaving a strip at the top, so the
+    //            view zooms out and sits low enough to put the bay in that strip
+    wide: { center: { x: 5.5, y: 12.0 }, spanAlong: 22, spanAcross: 12 },
+    narrow: { center: { x: -1.5, y: 3.2 }, spanAlong: 26, spanAcross: 12 },
+  },
   topDown: {
     height: 55,
     center: { x: 4.2, y: 2.6 },

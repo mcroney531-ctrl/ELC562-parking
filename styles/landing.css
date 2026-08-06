@@ -1,0 +1,254 @@
+/* Landing / cover screen.
+   Light and airy on purpose — a cover, not the cockpit. The sim behind it stays dark;
+   the handoff is a deliberate shift from "what this is" to "you are driving now". */
+
+.landing {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: minmax(0, 460px) 1fr;
+  align-items: center;
+  padding: clamp(16px, 3vw, 40px);
+  padding-bottom: calc(clamp(16px, 3vw, 40px) + 74px); /* clear the tab bar */
+  pointer-events: none;
+  animation: landing-in 0.5s ease both;
+}
+.landing[hidden] { display: none; }
+@keyframes landing-in { from { opacity: 0; } }
+
+/* ---------- floating map chrome ---------- */
+
+.landing__chrome {
+  position: absolute;
+  top: clamp(16px, 3vw, 40px);
+  right: clamp(16px, 3vw, 40px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lchip {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 6px 18px rgba(10, 20, 40, 0.18);
+}
+.lchip svg { width: 24px; height: 24px; }
+.lchip__n { font: 700 15px/1 var(--font); color: #1d2733; margin-top: 2px; }
+
+.landing__cond {
+  position: absolute;
+  right: clamp(16px, 3vw, 40px);
+  bottom: calc(clamp(16px, 3vw, 40px) + 86px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 8px 22px rgba(10, 20, 40, 0.18);
+  color: #1d2733;
+}
+.landing__cond b { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.landing__cond span { display: block; font-size: 12.5px; color: #5c6773; }
+
+/* The bay marker, positioned from world coordinates each frame. Sits below the panel
+   so it is simply occluded when the layout puts the bay behind it. */
+.landing__pin {
+  position: absolute;
+  z-index: 1;
+  transform: translate(-50%, -100%);
+  transition: opacity 0.3s ease;
+  filter: drop-shadow(0 4px 10px rgba(10, 40, 90, 0.4));
+}
+.landing__pin svg { width: 38px; height: 46px; display: block; }
+
+/* ---------- the panel (a slot: everything in it is data) ---------- */
+
+.lpanel {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+  background: rgba(248, 249, 251, 0.97);
+  backdrop-filter: blur(10px);
+  border-radius: 26px;
+  padding: 30px 30px 24px;
+  box-shadow: 0 20px 60px rgba(10, 20, 40, 0.22);
+  color: #101822;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.lpanel__head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.lpanel__badge {
+  width: 42px; height: 42px; padding: 10px;
+  background: var(--accent);
+  border-radius: 50%;
+  fill: none; stroke: #fff; stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round;
+  flex: none;
+}
+.lpanel__eyebrow {
+  font-size: 12px; font-weight: 800; letter-spacing: 0.09em;
+  color: var(--accent);
+}
+
+.lpanel__title {
+  margin: 0 0 10px;
+  font-size: clamp(34px, 5.2vw, 52px);
+  line-height: 1.02;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  color: #0b1220;
+}
+.lpanel__sub {
+  margin: 0 0 22px;
+  font-size: 16px;
+  line-height: 1.4;
+  color: #4d5866;
+}
+
+.lpanel__rows { list-style: none; margin: 0 0 22px; padding: 0; border-top: 1px solid #e3e7ec; }
+
+.lrow {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 15px 2px;
+  border-bottom: 1px solid #e3e7ec;
+}
+.lrow__icon {
+  width: 44px; height: 44px;
+  display: grid; place-items: center;
+  background: #eef1f5;
+  border-radius: 13px;
+  flex: none;
+}
+.lrow__icon svg {
+  width: 21px; height: 21px;
+  fill: none; stroke: var(--accent); stroke-width: 1.9;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.lrow__text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.lrow__title { font-size: 15.5px; font-weight: 700; color: #16202c; }
+.lrow__sub { font-size: 13.5px; color: #6b7684; line-height: 1.35; }
+
+.lcta {
+  width: 100%;
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  padding: 18px 24px;
+  font-family: var(--font);
+  font-size: 17px; font-weight: 700; letter-spacing: -0.01em;
+  color: #fff;
+  background: var(--accent);
+  border: 0; border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(74, 154, 232, 0.36);
+  transition: transform 0.1s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+.lcta:hover { background: #3d8ada; box-shadow: 0 10px 26px rgba(74, 154, 232, 0.45); }
+.lcta:active { transform: translateY(1px); }
+.lcta svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+.lpanel__footer {
+  margin: 18px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #6b7684;
+}
+
+/* The primary action never scrolls out of reach: longer tabs (Common Mistakes) overflow
+   the panel, so the button rides the bottom with the panel colour faded in behind it. */
+.lpanel__foot {
+  position: sticky;
+  bottom: -24px;
+  margin: 0 -30px -24px;
+  padding: 14px 30px 24px;
+  background: linear-gradient(
+    to bottom,
+    rgba(248, 249, 251, 0) 0%,
+    rgba(248, 249, 251, 0.97) 24%
+  );
+}
+
+/* ---------- tab bar ---------- */
+
+.landing__tabs {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  display: flex;
+  justify-content: space-around;
+  gap: 4px;
+  padding: 12px 10px calc(14px + env(safe-area-inset-bottom, 0px));
+  background: rgba(250, 251, 252, 0.96);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid #e3e7ec;
+  border-radius: 22px 22px 0 0;
+  pointer-events: auto;
+}
+.ltab {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 12px;
+  background: transparent;
+  border: 0; border-radius: 12px;
+  font-family: var(--font);
+  font-size: 14px; font-weight: 600;
+  color: #6b7684;
+  cursor: pointer;
+  min-width: 0;
+}
+.ltab:hover { background: rgba(0, 0, 0, 0.045); }
+.ltab__icon { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ltab__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ltab[aria-pressed="true"] { color: var(--accent); font-weight: 700; }
+.ltab[aria-pressed="true"] .ltab__icon { stroke-width: 2.1; }
+
+/* ---------- narrow: the panel becomes a sheet under the scene ---------- */
+
+@media (max-width: 900px) {
+  .landing {
+    grid-template-columns: 1fr;
+    align-items: end;
+    padding-bottom: calc(12px + 72px);
+  }
+  .lpanel { padding: 24px 22px 20px; border-radius: 24px; max-height: 68vh; }
+  .lpanel__foot { bottom: -20px; margin: 0 -22px -20px; padding: 12px 22px 20px; }
+  .lpanel__title { font-size: clamp(30px, 8vw, 44px); }
+  /* The panel owns the bottom here, so the conditions card moves up into the scene
+     strip — opposite corner from the compass so the two do not stack. */
+  .landing__cond {
+    top: clamp(16px, 3vw, 40px);
+    bottom: auto;
+    left: clamp(16px, 3vw, 40px);
+    right: auto;
+    padding: 9px 14px;
+    gap: 9px;
+  }
+  .landing__cond b { font-size: 17px; }
+  .landing__cond span { font-size: 11px; }
+  .lchip { width: 42px; height: 42px; border-radius: 12px; }
+  .lchip svg { width: 20px; height: 20px; }
+  /* Labels go once there is not room; the icons still distinguish the tabs. */
+  .ltab { flex-direction: column; gap: 4px; padding: 6px 6px; font-size: 11px; }
+  .ltab__label { font-size: 11px; }
+}
+
+@media (max-width: 900px) and (orientation: landscape) {
+  /* A landscape phone has no vertical room for a sheet, so go back to side-by-side. */
+  .landing { grid-template-columns: minmax(0, 58%) 1fr; align-items: center; }
+  .lpanel { max-height: 100%; padding: 18px 20px 16px; }
+  .lpanel__foot { bottom: -16px; margin: 0 -20px -16px; padding: 10px 20px 16px; }
+  .lpanel__title { font-size: 26px; margin-bottom: 6px; }
+  .lpanel__sub { font-size: 13px; margin-bottom: 12px; }
+  .lrow { padding: 9px 2px; gap: 11px; }
+  .lrow__icon { width: 34px; height: 34px; border-radius: 10px; }
+  .lrow__icon svg { width: 17px; height: 17px; }
+  .lrow__title { font-size: 13.5px; }
+  .lrow__sub { font-size: 12px; }
+  .lcta { padding: 13px 20px; font-size: 15px; }
+  .lpanel__footer { font-size: 11.5px; margin-top: 12px; }
+}

@@ -33,6 +33,29 @@ other one.
 
 ## Structure
 
+### Cover (landing)
+
+A cover screen in front of the explainer card. The background is **not an image** — it
+is the sim's own street under a daylight camera, with the target bay outlined and the
+manoeuvre drawn on the road. Two reasons that beats a bitmap: the build stays a folder
+of static files with nothing to fetch, and the street on the cover is literally the one
+you are about to park on.
+
+The hero path is integrated from the same kinematics the sim runs. Worth noting the
+source mock drew it as a forward curve into the bay, which is a drive-in rather than a
+parallel park — the first picture a learner sees should not be the wrong technique, so
+this one reverses.
+
+The panel is a slot: everything in it comes from `PANELS` in `src/landing.js`, and the
+tab bar swaps which entry is showing. `Common Mistakes` is generated from the same
+`TROUBLE` copy the sim speaks during troubleshoot, so there is no second set of words to
+keep in sync. Restyling or rewriting the cover never touches the sim.
+
+Layout is not one design scaled: wide screens put the panel beside the scene, narrow
+ones make it a sheet with a scene strip above, and the camera carries a separate framing
+for each because the leftover shape is completely different. The primary action is
+sticky, so a long tab can never scroll it out of reach.
+
 ### Phase 1 — Position (top-down)
 
 Directional controls, not drag. Forward/back sets alignment; left/right sets the side

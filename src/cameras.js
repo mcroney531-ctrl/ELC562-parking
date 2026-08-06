@@ -101,8 +101,10 @@ export class CameraRig {
   _desired(car, out) {
     const aspect = this.aspect || 1.6;
 
-    if (this.view === 'topDown') {
-      const cfg = CAMERAS.topDown;
+    if (this.view === 'topDown' || this.view === 'landing') {
+      const landing = this.view === 'landing';
+      const base = landing ? CAMERAS.landing : CAMERAS.topDown;
+      const cfg = landing ? { ...base, ...(aspect >= 1 ? base.wide : base.narrow) } : base;
       const c = cfg.center;
       // Portrait turns the plan through 90 degrees so the street runs DOWN the screen
       // instead of across it. The scene is long and thin; the viewport should be
@@ -110,7 +112,9 @@ export class CameraRig {
       // up = +x  ->  travel direction is up-screen and the curb sits on the right,
       // which is the same relationship the driver has, and it is a pure rotation of
       // the landscape layout (no mirroring).
-      const portrait = aspect < 1;
+      // The cover is always rotated; the Phase 1 diagram only rotates when the
+      // viewport is portrait.
+      const portrait = landing || aspect < 1;
       out.up.set(portrait ? 1 : 0, 0, portrait ? 0 : -1);
       // Screen-vertical / screen-horizontal spans swap with the rotation.
       const spanV = portrait ? cfg.spanAlong : cfg.spanAcross;

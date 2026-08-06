@@ -18,6 +18,7 @@ import { Hud, Prndl, SteerIndicator } from './ui.js';
 import { Phase1 } from './phase1.js';
 import { Phase2, STEP } from './phase2.js';
 import { metresToFeetInches } from './geometry.js';
+import { Landing, heroPath } from './landing.js';
 
 const canvas = document.getElementById('scene');
 const mirrorEl = document.getElementById('mirror');
@@ -31,7 +32,8 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0f1216);
 scene.fog = new THREE.Fog(0x0f1216, 45, 110);
 
-scene.add(new THREE.HemisphereLight(0xcfe0f5, 0x2a2d33, 1.35));
+const hemi = new THREE.HemisphereLight(0xcfe0f5, 0x2a2d33, 1.35);
+scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff4e2, 1.5);
 sun.position.set(12, 18, 10);
 sun.castShadow = true;
@@ -43,6 +45,25 @@ sun.shadow.camera.bottom = -22;
 sun.shadow.camera.far = 60;
 scene.add(sun);
 scene.add(sun.target);
+
+/**
+ * The cover wants a bright, open, map-like street; the sim wants a calmer one that
+ * lets the coloured guides read. Same geometry, two lighting states.
+ */
+const LOOK = {
+  cover: { bg: 0xdfe6ee, fog: [70, 190], hemi: 2.15, sun: 1.85, ground: 0xe9edf1 },
+  sim: { bg: 0x0f1216, fog: [45, 110], hemi: 1.35, sun: 1.5, ground: 0x2a2d33 },
+};
+function setLook(name) {
+  const l = LOOK[name];
+  scene.background.setHex(l.bg);
+  scene.fog.color.setHex(l.bg);
+  scene.fog.near = l.fog[0];
+  scene.fog.far = l.fog[1];
+  hemi.intensity = l.hemi;
+  hemi.groundColor.setHex(l.ground);
+  sun.intensity = l.sun;
+}
 
 const world = new World(scene);
 const vehicle = new Vehicle();
@@ -253,6 +274,43 @@ function maybeRotateHint() {
 // Cards
 // ---------------------------------------------------------------------------
 
+const hudEl = document.querySelector('.hud');
+
+function showLanding() {
+  running = false;
+  phase = null;
+  // The cover owns the whole screen; the driving HUD has nothing to say yet.
+  hudEl.hidden = true;
+  hud.setActions([]);
+  hud.setChips([]);
+  hud.hideCard();
+  hud.clearLabels();
+  world.setSpotLength(STREET.spotLengthNormal);
+  world.setZoneVisible(false);
+  world.setSpotVisible(true);
+  world.setHeroPath(heroPath(world));
+  world.setHeroPathVisible(true);
+  world.setDaylight(true);
+  vehicle.setBodyPosition(world.targetAlignX, STREET.laneY, 0);
+  place(carMesh, vehicle.x, vehicle.y, vehicle.heading);
+  setLook('cover');
+  landing.show();
+  rig.setView('landing', 0);
+  rig.snapTo(vehicle);
+}
+
+function leaveLanding() {
+  landing.hide();
+  hudEl.hidden = false;
+  world.setHeroPathVisible(false);
+  world.setDaylight(false);
+  setLook('sim');
+  // Ease into the diagram framing behind the explainer card, so the first thing under
+  // it is already the view Phase 1 uses.
+  rig.setView('topDown', 0.9);
+  showStartCard();
+}
+
 function showStartCard() {
   running = false;
   hud.setActions([]);
@@ -287,6 +345,7 @@ function showStartCard() {
     </div>
     <div class="card__row">
       <button class="btn btn--primary" data-act="start">START</button>
+      <button class="btn" data-act="cover">BACK</button>
     </div>
   `,
     (card) => {
@@ -299,6 +358,7 @@ function showStartCard() {
         });
       });
       card.querySelector('[data-act="start"]').addEventListener('click', startRun);
+      card.querySelector('[data-act="cover"]').addEventListener('click', showLanding);
     },
   );
 }
@@ -442,6 +502,7 @@ function frame(now) {
   rig.update(dt, vehicle);
 
   renderer.render(scene, rig.camera);
+  landing.update(world);
   renderMirror();
 }
 
@@ -481,9 +542,11 @@ window.__sim = {
   metrics: () => phase2.metrics(),
 };
 
-showStartCard();
-rig.setView('topDown', 0);
-vehicle.setBodyPosition(PHASE1.startX, STREET.laneY, 0);
-place(carMesh, vehicle.x, vehicle.y, vehicle.heading);
-rig.snapTo(vehicle);
+const landing = new Landing({
+  root: document.getElementById('landing'),
+  onStart: () => leaveLanding(),
+  project,
+});
+
+showLanding();
 requestAnimationFrame(frame);

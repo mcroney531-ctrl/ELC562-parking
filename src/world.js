@@ -136,11 +136,17 @@ function makeRibbon(segments, color, width) {
     mesh,
     setPath(points, height) {
       const hw = width / 2;
+      const last = points.length - 1;
+      // Resample the input across the ribbon's fixed vertex count. Indexing straight
+      // into `points` silently truncates any path longer than the ribbon, which is
+      // exactly how the cover's hero path came out as a stub.
+      const at = (i) => Math.round((i / Math.max(n - 1, 1)) * last);
       for (let i = 0; i < n; i++) {
-        const p = points[Math.min(i, points.length - 1)];
+        const k = at(i);
+        const p = points[k];
         // Normal from the local tangent, so corners stay a constant width.
-        const a = points[Math.max(0, Math.min(i, points.length - 1) - 1)];
-        const b = points[Math.min(points.length - 1, Math.min(i, points.length - 1) + 1)];
+        const a = points[Math.max(0, k - 1)];
+        const b = points[Math.min(last, k + 1)];
         let tx = b.x - a.x;
         let ty = b.y - a.y;
         const len = Math.hypot(tx, ty) || 1;
@@ -177,6 +183,7 @@ export class World {
     this._buildSpotMarkings();
     this._buildAlignmentZone();
     this._buildSteerViz();
+    this._buildBayOutline();
     this.setSpotLength(this.spotLength);
   }
 
@@ -240,6 +247,9 @@ export class World {
     road.position.set(6, 0, -(STREET.asphaltWidth / 2));
     road.receiveShadow = true;
     this.root.add(road);
+    this.roadMesh = road;
+    this.walkMeshes = [];
+    this.buildingMeshes = [];
 
     const mkWalk = (centreSimY, depth) => {
       const walk = new THREE.Mesh(
@@ -249,6 +259,7 @@ export class World {
       walk.position.set(6, STREET.curbHeight / 2, -centreSimY);
       walk.receiveShadow = true;
       this.root.add(walk);
+      this.walkMeshes.push(walk);
     };
     mkWalk(-STREET.sidewalkDepth / 2, STREET.sidewalkDepth);
     mkWalk(STREET.asphaltWidth + STREET.sidewalkDepth / 2, STREET.sidewalkDepth);
@@ -269,6 +280,7 @@ export class World {
         );
         b.position.set(i, h / 2, -rows[r]);
         this.root.add(b);
+        this.buildingMeshes.push(b);
       }
     }
 
@@ -300,6 +312,64 @@ export class World {
    * car is swinging; these two marks show you WHY, and they stay legible at any
    * distance, which a 33-degree tyre angle on a 0.33 m wheel does not.
    */
+  /**
+   * Repaint the street for the cover. Lighting alone will not do it — asphalt at
+   * 0x3a3f45 stays dark however hard you light it, and the cover wants the bright
+   * map look of the mock. Geometry is untouched; only the materials change.
+   */
+  setDaylight(on) {
+    this.roadMesh.material.color.setHex(on ? 0x7f868d : PALETTE.asphalt);
+    for (const w of this.walkMeshes) w.material.color.setHex(on ? 0xd7dce1 : PALETTE.sidewalk);
+    for (const [i, b] of this.buildingMeshes.entries()) {
+      b.material.color.setHex(on ? (i % 2 ? 0xb9c0c7 : 0xa9b1b9) : i % 2 ? 0x2b3037 : 0x33383f);
+    }
+    this.spotPaint.material.opacity = on ? 0.3 : 0.16;
+  }
+
+  /**
+   * The manoeuvre drawn on the road, for the cover screen. Points come from the real
+   * kinematics (see landing.js), so the hero line is the actual path, not an artistic
+   * swoosh that happens to look parked-ish.
+   */
+  setHeroPath(points) {
+    if (!this.heroPath) {
+      this.heroPath = makeRibbon(64, 0x2b7fe0, 0.6);
+      this.heroPath.mesh.visible = false;
+      this.root.add(this.heroPath.mesh);
+    }
+    if (points) this.heroPath.setPath(points, 0.06);
+  }
+
+  /** Blue outline around the target bay, matching the cover mock's marked space. */
+  _buildBayOutline() {
+    this.bayOutline = makeRibbon(52, 0x2b7fe0, 0.22);
+    this.bayOutline.mesh.visible = false;
+    this.root.add(this.bayOutline.mesh);
+  }
+
+  _layoutBayOutline() {
+    if (!this.bayOutline) return;
+    const x0 = this.spotStartX + 0.15;
+    const x1 = this.spotEndX - 0.15;
+    const y0 = 0.18;
+    const y1 = STREET.parkedCarY + CAR.width / 2 + 0.25;
+    this.bayOutline.setPath(
+      [
+        { x: x0, y: y0 },
+        { x: x1, y: y0 },
+        { x: x1, y: y1 },
+        { x: x0, y: y1 },
+        { x: x0, y: y0 },
+      ],
+      0.045,
+    );
+  }
+
+  setHeroPathVisible(v) {
+    if (this.heroPath) this.heroPath.mesh.visible = v;
+    if (this.bayOutline) this.bayOutline.mesh.visible = v;
+  }
+
   _buildSteerViz() {
     this.steerViz = new THREE.Group();
     this.steerViz.visible = false;
@@ -473,6 +543,7 @@ export class World {
 
     this._layoutZone();
     this._layoutAngleGuide();
+    this._layoutBayOutline();
     this.setCurbBand(null);
   }
 
