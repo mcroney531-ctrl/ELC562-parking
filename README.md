@@ -119,6 +119,30 @@ it is the only way out of Phase 1, and D exists so the troubleshoot layer has a
 pull-forward move. N and L are rendered so the control reads as a real gear selector
 rather than three abstract buttons, and are visibly inert.
 
+It is drawn as a console selector with a lever that actually travels the gate, built as
+inline SVG rather than imported artwork. Three things made that the right call:
+
+- **Two layers, always.** The SVG is `aria-hidden` and holds no state; five real
+  `button` elements sit above it in `.prndl__hits`. Every behaviour — focus, keyboard,
+  the two-finger touch handling, the disabled N/L, the traffic gate — lives on the
+  buttons, so the skin can be replaced without touching any of it. `Prndl`'s API
+  (`setGear` / `setEnabled` / `prompt`) did not change when the visuals did.
+- **The lever moves, it is not swapped.** One `<g>`, transformed: translate down the
+  gate, plus a small rotate and scale to suggest the lever leaning toward you. Travel is
+  purely vertical — a sideways drift looks more three-quarter but walks the knob across
+  the letter column at the bottom of the gate, and a lever that occludes the thing it is
+  pointing at is worse than a flatter one.
+- **Hit zones are sized by availability, not by row.** Five equal rows come out about
+  10px tall in a corner widget on a phone. At any moment at most three gears are
+  selectable, so each enabled one claims the dead space up to the midpoint of its nearest
+  enabled neighbour — 26–128px in practice. The zones are invisible, so they do not have
+  to align with the letters to feel right; they only have to be big enough to hit.
+
+To swap in different artwork, replace the SVG and keep the ids: `#prndl-lever` (the
+group that moves), `#prndl-marker` (the active-row highlight), and one `[data-letter]`
+node per gear. Gate rows are 19 user units apart; if that changes, change `ROW` in
+`ui.js` to match.
+
 ## Tuning
 
 Every threshold lives in `src/config.js` and is marked `TUNABLE`. The ones that matter:

@@ -43,11 +43,37 @@ function onActivate(btn, fn) {
   });
 }
 
+/**
+ * Where the lever sits for each gear, in the SVG's own user units.
+ *
+ * Travel down the gate is the translate. The rotate and scale are small on purpose:
+ * they are there to sell the 3/4 perspective — a real lever leans and comes toward you
+ * as it travels — and anything larger would fight the lighting baked into the artwork.
+ * Rows are 19 units apart, matching the gate letters in index.html.
+ */
+const ROW = 19;
+function leverTransform(index) {
+  // Travel is purely along the gate. A sideways drift would look more three-quarter
+  // but it walks the knob into the letter column at the bottom of the gate, and a
+  // lever that occludes the thing it is pointing at is worse than a flatter one.
+  return (
+    `translate(0px, ${(index * ROW).toFixed(2)}px) ` +
+    `rotate(${(-4 + index * 2).toFixed(2)}deg) ` +
+    `scale(${(0.98 + index * 0.01).toFixed(3)})`
+  );
+}
+
 export class Prndl {
   constructor(root, onSelect) {
     this.root = root;
     this.onSelect = onSelect;
     this.buttons = new Map();
+    this.lever = root.querySelector('#prndl-lever');
+    this.marker = root.querySelector('#prndl-marker');
+    this.letters = new Map();
+    for (const t of root.querySelectorAll('[data-letter]')) {
+      this.letters.set(t.dataset.letter, t);
+    }
     for (const g of GEARS) {
       const btn = root.querySelector(`[data-gear="${g}"]`);
       this.buttons.set(g, btn);
@@ -81,14 +107,70 @@ export class Prndl {
     this.render();
   }
 
+  /**
+   * Give every selectable gear a hit zone big enough for a thumb.
+   *
+   * Splitting the widget into five equal rows yields ~10px targets on a phone. But at
+   * any moment at most three gears are selectable, so each enabled one is widened to
+   * the midpoint of its nearest enabled neighbour, and the ends run to the edges.
+   * Disabled gears keep their nominal row purely so focus and hover land somewhere
+   * sensible; they take no pointer events, so the overlap costs nothing.
+   */
+  _layoutHits() {
+    const centre = (i) => (i + 0.5) / GEARS.length;
+    const live = GEARS.map((g, i) => ({ g, i })).filter(
+      ({ g }) => g !== 'N' && g !== 'L' && this.enabled.has(g),
+    );
+
+    for (const [i, g] of GEARS.entries()) {
+      if (live.some((e) => e.g === g)) continue;
+      const btn = this.buttons.get(g);
+      btn.style.top = `${(i / GEARS.length) * 100}%`;
+      btn.style.height = `${(1 / GEARS.length) * 100}%`;
+    }
+
+    for (let k = 0; k < live.length; k++) {
+      const top = k === 0 ? 0 : (centre(live[k - 1].i) + centre(live[k].i)) / 2;
+      const bottom =
+        k === live.length - 1 ? 1 : (centre(live[k].i) + centre(live[k + 1].i)) / 2;
+      const btn = this.buttons.get(live[k].g);
+      btn.style.top = `${top * 100}%`;
+      btn.style.height = `${(bottom - top) * 100}%`;
+    }
+  }
+
   render() {
+    const index = GEARS.indexOf(this.gear);
+
+    // Artwork follows state; it never holds any of its own.
+    if (index >= 0) {
+      const t = leverTransform(index);
+      this.lever.style.transform = t;
+      // The row marker travels with the lever but must not lean or scale with it.
+      this.marker.style.transform = `translate(0px, ${(index * ROW).toFixed(2)}px)`;
+    }
+    this.root.classList.toggle(
+      'is-prompting',
+      !!this.promptGear && this.enabled.has(this.promptGear),
+    );
+
     for (const g of GEARS) {
       const btn = this.buttons.get(g);
+      const usable = g !== 'N' && g !== 'L';
       btn.dataset.active = String(g === this.gear);
-      if (g === 'N' || g === 'L') continue;
+
+      const letter = this.letters.get(g);
+      if (letter) {
+        letter.dataset.state =
+          g === this.gear ? 'active' : usable && this.enabled.has(g) ? 'idle' : 'off';
+      }
+
+      if (!usable) continue;
       btn.disabled = !this.enabled.has(g);
       btn.classList.toggle('is-prompt', this.promptGear === g && this.enabled.has(g));
     }
+
+    this._layoutHits();
   }
 }
 

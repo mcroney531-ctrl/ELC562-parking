@@ -80,11 +80,71 @@
           <!-- The floating PRNDL. Persistent across every phase and every camera:
                one fixed anchor while everything else changes. -->
           <div class="prndl" id="prndl" role="group" aria-label="Gear selector">
-            <button class="prndl__gear" data-gear="P" type="button">P</button>
-            <button class="prndl__gear" data-gear="R" type="button">R</button>
-            <button class="prndl__gear" data-gear="N" type="button">N</button>
-            <button class="prndl__gear" data-gear="D" type="button">D</button>
-            <button class="prndl__gear" data-gear="L" type="button">L</button>
+            <!-- The console is drawn and the lever actually travels the gate, but the
+                 controls are still five real buttons, in .prndl__hits above it.
+                 Artwork and interaction stay in separate layers so the skin can be
+                 replaced without touching focus, keyboard, or the gate logic. -->
+            <svg class="prndl__svg" viewBox="0 0 132 176" aria-hidden="true">
+              <defs>
+                <linearGradient id="pg-console" x1="0" y1="0" x2="0.35" y2="1">
+                  <stop offset="0" stop-color="#272d37" />
+                  <stop offset="1" stop-color="#12161b" />
+                </linearGradient>
+                <linearGradient id="pg-knob" x1="0.12" y1="0" x2="0.85" y2="1">
+                  <stop offset="0" stop-color="#4c545f" />
+                  <stop offset="0.5" stop-color="#2d323b" />
+                  <stop offset="1" stop-color="#171b20" />
+                </linearGradient>
+                <linearGradient id="pg-shaft" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stop-color="#1d2126" />
+                  <stop offset="0.38" stop-color="#646c78" />
+                  <stop offset="1" stop-color="#232830" />
+                </linearGradient>
+                <linearGradient id="pg-slot" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#04060a" />
+                  <stop offset="1" stop-color="#0b1016" />
+                </linearGradient>
+              </defs>
+
+              <rect x="14" y="58" width="104" height="112" rx="16"
+                    fill="url(#pg-console)" stroke="rgba(255,255,255,0.16)" />
+              <rect x="18" y="62" width="96" height="104" rx="13"
+                    fill="none" stroke="rgba(255,255,255,0.05)" />
+              <rect x="24" y="66" width="84" height="96" rx="11" fill="#0c0f14" />
+              <rect x="34" y="72" width="20" height="84" rx="10" fill="url(#pg-slot)"
+                    stroke="rgba(0,0,0,0.7)" />
+
+              <rect id="prndl-marker" class="prndl__marker"
+                    x="72" y="66.5" width="32" height="19" rx="5" />
+
+              <g class="prndl__letters" font-family="ui-monospace, Menlo, monospace"
+                 font-size="15" font-weight="700" text-anchor="middle">
+                <text data-letter="P" x="88" y="76" dy="0.36em">P</text>
+                <text data-letter="R" x="88" y="95" dy="0.36em">R</text>
+                <text data-letter="N" x="88" y="114" dy="0.36em">N</text>
+                <text data-letter="D" x="88" y="133" dy="0.36em">D</text>
+                <text data-letter="L" x="88" y="152" dy="0.36em">L</text>
+              </g>
+
+              <!-- Drawn in the P position; every other gear is a transform of this.
+                   The knob is kept inside the slot column so that travelling down the
+                   gate can never take it across the letters. -->
+              <g id="prndl-lever" class="prndl__lever">
+                <ellipse cx="44" cy="79" rx="14" ry="6" fill="#080b0f" />
+                <rect x="39.5" y="42" width="9" height="38" rx="4.5" fill="url(#pg-shaft)" />
+                <rect x="23" y="10" width="42" height="36" rx="17" fill="url(#pg-knob)"
+                      stroke="rgba(255,255,255,0.13)" />
+                <ellipse cx="38" cy="21" rx="13" ry="6" fill="rgba(255,255,255,0.10)" />
+              </g>
+            </svg>
+
+            <div class="prndl__hits">
+              <button class="prndl__gear" data-gear="P" type="button" aria-label="Park"></button>
+              <button class="prndl__gear" data-gear="R" type="button" aria-label="Reverse"></button>
+              <button class="prndl__gear" data-gear="N" type="button" aria-label="Neutral"></button>
+              <button class="prndl__gear" data-gear="D" type="button" aria-label="Drive"></button>
+              <button class="prndl__gear" data-gear="L" type="button" aria-label="Low"></button>
+            </div>
           </div>
         </div>
       </div>
