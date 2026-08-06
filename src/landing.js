@@ -157,6 +157,24 @@ export class Landing {
     this.tabsEl = root.querySelector('#landing-tabs');
     this._buildTabs();
     this.renderPanel();
+
+    // Publish the tab bar's real height. It is not a constant: the bar carries
+    // env(safe-area-inset-bottom), so a phone with a gesture bar makes it taller than
+    // any number hardcoded here, and the panel ends up sitting on top of it.
+    const publish = () => {
+      document.documentElement.style.setProperty(
+        '--ltabs-h',
+        `${Math.round(this.tabsEl.getBoundingClientRect().height)}px`,
+      );
+    };
+    this._publishTabsHeight = publish;
+    publish();
+    // border-box, not the default content-box: the safe-area inset arrives as padding,
+    // and a content-box observer never sees it change.
+    if (window.ResizeObserver) {
+      new ResizeObserver(publish).observe(this.tabsEl, { box: 'border-box' });
+    }
+    window.addEventListener('resize', publish);
   }
 
   get visible() {
@@ -165,6 +183,8 @@ export class Landing {
 
   show() {
     this.root.hidden = false;
+    // Measured only once visible — a hidden element has no height to report.
+    this._publishTabsHeight();
   }
 
   hide() {

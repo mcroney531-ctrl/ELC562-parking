@@ -10,7 +10,8 @@
   grid-template-columns: minmax(0, 460px) 1fr;
   align-items: center;
   padding: clamp(16px, 3vw, 40px);
-  padding-bottom: calc(clamp(16px, 3vw, 40px) + 74px); /* clear the tab bar */
+  /* Clear the tab bar, measured rather than assumed — see landing.js. */
+  padding-bottom: calc(clamp(16px, 3vw, 40px) + var(--ltabs-h, 74px));
   pointer-events: none;
   animation: landing-in 0.5s ease both;
 }
@@ -42,7 +43,7 @@
 .landing__cond {
   position: absolute;
   right: clamp(16px, 3vw, 40px);
-  bottom: calc(clamp(16px, 3vw, 40px) + 86px);
+  bottom: calc(clamp(16px, 3vw, 40px) + var(--ltabs-h, 74px) + 14px);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -227,7 +228,7 @@
   .landing {
     grid-template-columns: 1fr;
     align-items: end;
-    padding-bottom: calc(12px + 72px);
+    padding-bottom: calc(12px + var(--ltabs-h, 72px));
   }
   .lpanel {
     padding: 24px 22px 20px;
